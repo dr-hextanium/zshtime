@@ -1,0 +1,16 @@
+#!/bin/sh
+bad=0
+if git ls-files | grep -Eq '(^|/)(CLAUDE\.md|AGENTS\.md|HANDOFF\.md)$|(^|/)\.claude/'; then
+	echo "tracked claude file"
+	bad=1
+fi
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+	case "$f" in
+		.githooks/*|.gitignore) continue ;;
+	esac
+	if grep -IiqE 'claude|anthropic|chatgpt|openai|copilot|\bgpt\b|generated with|co-authored-by' "$f" 2>/dev/null; then
+		echo "ai marker in $f"
+		bad=1
+	fi
+done
+exit $bad

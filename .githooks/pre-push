@@ -1,0 +1,24 @@
+#!/bin/sh
+bad=0
+up=$(git rev-parse --abbrev-ref --symbolic-full-name '@{u}' 2>/dev/null)
+if [ -n "$up" ]; then
+	list=$(git rev-list "$up"..HEAD)
+else
+	list=$(git rev-list HEAD)
+fi
+for c in $list; do
+	s=$(git log -1 --format=%s "$c")
+	printf '%s' "$s" | grep -qE '^[a-z]+(\([a-z0-9._/-]+\))?: [a-z0-9]' || { echo "bad format: $s"; bad=1; }
+	case "$s" in *.) echo "period: $s"; bad=1 ;; esac
+	printf '%s' "$s" | grep -IiqE 'claude|anthropic|chatgpt|openai|copilot|\bgpt\b|generated with|co-authored-by' && { echo "ai marker: $s"; bad=1; }
+done
+for f in $(git ls-files); do
+	case "$f" in
+		.githooks/*|.gitignore) continue ;;
+	esac
+	if grep -IiqE 'claude|anthropic|chatgpt|openai|copilot|\bgpt\b|generated with|co-authored-by' "$f" 2>/dev/null; then
+		echo "ai marker in $f"
+		bad=1
+	fi
+done
+exit $bad
